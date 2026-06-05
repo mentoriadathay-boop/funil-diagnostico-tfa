@@ -1,0 +1,1811 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Funil de Diagnóstico Estratégico com IA — Método TFA</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0E0E0E;
+  --surface: #161616;
+  --surface2: #1E1E1E;
+  --surface3: #252525;
+  --border: #2A2A2A;
+  --border2: #333;
+  --red: #B80E02;
+  --red-dim: rgba(184,14,2,0.15);
+  --red-glow: rgba(184,14,2,0.08);
+  --green: #0F6B4B;
+  --green-dim: rgba(15,107,75,0.15);
+  --gold: #C9A86A;
+  --gold-dim: rgba(201,168,106,0.15);
+  --beige: #F4EFE6;
+  --text: #E8E4DE;
+  --text-dim: #8A8580;
+  --text-muted: #555;
+  --font-serif: 'Cormorant Garamond', Georgia, serif;
+  --font-sans: 'DM Sans', sans-serif;
+  --font-mono: 'DM Mono', monospace;
+  --sidebar-w: 280px;
+  --radius: 8px;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.7;
+  display: flex;
+  min-height: 100vh;
+}
+
+/* ── SIDEBAR ── */
+.sidebar {
+  width: var(--sidebar-w);
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  position: fixed;
+  top: 0; left: 0;
+  height: 100vh;
+  overflow-y: auto;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+}
+
+.sidebar::-webkit-scrollbar { width: 4px; }
+.sidebar::-webkit-scrollbar-track { background: transparent; }
+.sidebar::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+.sidebar-logo {
+  padding: 24px 20px 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.sidebar-logo .badge {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--gold);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  display: block;
+  margin-bottom: 6px;
+}
+
+.sidebar-logo h1 {
+  font-family: var(--font-serif);
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.3;
+}
+
+.sidebar-logo .version {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+.nav-section {
+  padding: 16px 0 8px;
+}
+
+.nav-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  padding: 0 20px 8px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 20px;
+  cursor: pointer;
+  border-left: 2px solid transparent;
+  transition: all .2s;
+  text-decoration: none;
+  color: var(--text-dim);
+  font-size: 13.5px;
+}
+
+.nav-item:hover {
+  color: var(--text);
+  background: var(--surface2);
+  border-left-color: var(--border2);
+}
+
+.nav-item.active {
+  color: var(--gold);
+  border-left-color: var(--gold);
+  background: var(--gold-dim);
+}
+
+.nav-item.warning { }
+.nav-item.warning .nav-dot { background: var(--red); }
+
+.nav-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.nav-dot.green { background: var(--green); }
+.nav-dot.gold  { background: var(--gold); }
+.nav-dot.red   { background: var(--red); }
+.nav-dot.blue  { background: #4A90D9; }
+
+/* ── MAIN ── */
+.main {
+  margin-left: var(--sidebar-w);
+  flex: 1;
+  max-width: calc(100vw - var(--sidebar-w));
+}
+
+/* ── TOP BANNER ── */
+.top-banner {
+  background: linear-gradient(135deg, #1a0a09 0%, #0E0E0E 60%);
+  border-bottom: 1px solid var(--border);
+  padding: 60px 64px 52px;
+  position: relative;
+  overflow: hidden;
+}
+
+.top-banner::before {
+  content: '';
+  position: absolute;
+  top: -80px; right: -80px;
+  width: 320px; height: 320px;
+  background: radial-gradient(circle, rgba(184,14,2,0.12) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.top-banner::after {
+  content: '';
+  position: absolute;
+  bottom: -60px; left: 30%;
+  width: 240px; height: 240px;
+  background: radial-gradient(circle, rgba(201,168,106,0.06) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.banner-tag {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.banner-tag::before {
+  content: '';
+  width: 24px; height: 1px;
+  background: var(--gold);
+}
+
+.top-banner h1 {
+  font-family: var(--font-serif);
+  font-size: 42px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--beige);
+  max-width: 700px;
+  margin-bottom: 16px;
+}
+
+.top-banner h1 em {
+  font-style: italic;
+  color: var(--gold);
+}
+
+.top-banner .subtitle {
+  color: var(--text-dim);
+  font-size: 15px;
+  max-width: 580px;
+  margin-bottom: 28px;
+}
+
+.banner-pills {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.pill {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 1px;
+  padding: 5px 12px;
+  border-radius: 20px;
+  border: 1px solid;
+}
+
+.pill-green  { color: var(--green);  border-color: rgba(15,107,75,0.5);  background: var(--green-dim); }
+.pill-gold   { color: var(--gold);   border-color: rgba(201,168,106,0.4); background: var(--gold-dim); }
+.pill-red    { color: #ff6b6b;       border-color: rgba(184,14,2,0.4);   background: var(--red-dim); }
+
+/* ── AVISO ── */
+.alert-banner {
+  margin: 32px 64px;
+  border: 1px solid rgba(184,14,2,0.4);
+  border-left: 4px solid var(--red);
+  background: var(--red-glow);
+  border-radius: var(--radius);
+  padding: 20px 24px;
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.alert-icon {
+  font-size: 20px;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.alert-banner strong {
+  color: var(--beige);
+  font-size: 13px;
+  letter-spacing: .5px;
+  display: block;
+  margin-bottom: 6px;
+}
+
+.alert-banner p {
+  color: var(--text-dim);
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+.alert-banner p b { color: var(--text); }
+
+/* ── CONTENT ── */
+.content {
+  padding: 0 64px 80px;
+}
+
+/* ── SECTION ── */
+.section {
+  margin-bottom: 64px;
+  scroll-margin-top: 32px;
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 28px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.section-num {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--gold);
+  background: var(--gold-dim);
+  border: 1px solid rgba(201,168,106,0.3);
+  padding: 4px 10px;
+  border-radius: 4px;
+  letter-spacing: 1px;
+  flex-shrink: 0;
+}
+
+.section-num.red  { color: var(--red);   background: var(--red-dim);   border-color: rgba(184,14,2,0.3); }
+.section-num.green { color: #4dba90; background: var(--green-dim); border-color: rgba(15,107,75,0.3); }
+.section-num.blue { color: #7ab3e0; background: rgba(74,144,217,0.12); border-color: rgba(74,144,217,0.3); }
+
+.section-header h2 {
+  font-family: var(--font-serif);
+  font-size: 26px;
+  font-weight: 600;
+  color: var(--beige);
+}
+
+/* ── ARCHITECTURE BOX ── */
+.arch-box {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: var(--radius);
+  padding: 28px 32px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.9;
+  color: var(--text-dim);
+  overflow-x: auto;
+  position: relative;
+}
+
+.arch-box .arch-label {
+  color: var(--gold);
+  font-weight: 500;
+}
+
+.arch-box .arch-arrow { color: var(--red); }
+.arch-box .arch-box-inner { color: var(--text); }
+.arch-box .arch-comment { color: var(--text-muted); }
+
+/* ── MODULE CARD ── */
+.module-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  margin-bottom: 24px;
+}
+
+.module-card-header {
+  padding: 18px 24px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.module-card-header h3 {
+  font-family: var(--font-serif);
+  font-size: 19px;
+  font-weight: 600;
+  color: var(--beige);
+}
+
+.module-tag {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  padding: 3px 10px;
+  border-radius: 3px;
+}
+
+.tag-required { color: var(--red);  background: var(--red-dim); }
+.tag-optional { color: var(--text-muted); background: var(--surface2); }
+.tag-ia       { color: var(--green); background: var(--green-dim); }
+.tag-admin    { color: #7ab3e0; background: rgba(74,144,217,0.12); }
+
+.module-card-body {
+  padding: 24px;
+}
+
+/* ── INSTRUÇÃO BOX ── */
+.instrucao {
+  background: rgba(201,168,106,0.06);
+  border: 1px solid rgba(201,168,106,0.2);
+  border-left: 3px solid var(--gold);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  padding: 14px 18px;
+  margin-bottom: 20px;
+  font-size: 13px;
+  color: var(--text-dim);
+}
+
+.instrucao strong {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--gold);
+  display: block;
+  margin-bottom: 6px;
+}
+
+/* ── QUESTION LIST ── */
+.question-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.question-item {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 20px;
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+
+.q-num {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--gold);
+  background: var(--gold-dim);
+  border: 1px solid rgba(201,168,106,0.3);
+  border-radius: 4px;
+  padding: 2px 8px;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.q-body {}
+
+.q-body strong {
+  display: block;
+  color: var(--text);
+  font-size: 14px;
+  margin-bottom: 4px;
+}
+
+.q-body .q-format {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--green);
+  margin-bottom: 6px;
+}
+
+.q-body .q-hint {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+/* ── CODE BLOCK ── */
+.code-block {
+  background: #111;
+  border: 1px solid var(--border2);
+  border-radius: var(--radius);
+  overflow: hidden;
+  margin: 16px 0;
+}
+
+.code-block-header {
+  background: var(--surface2);
+  border-bottom: 1px solid var(--border);
+  padding: 8px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.code-block-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+  letter-spacing: 1px;
+}
+
+.copy-btn {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-muted);
+  background: none;
+  border: 1px solid var(--border2);
+  border-radius: 3px;
+  padding: 3px 10px;
+  cursor: pointer;
+  transition: all .2s;
+}
+
+.copy-btn:hover { color: var(--gold); border-color: var(--gold); }
+.copy-btn.copied { color: var(--green); border-color: var(--green); }
+
+.code-block pre {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.8;
+  color: var(--text-dim);
+  padding: 20px;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+.code-block pre .k  { color: var(--red); }
+.code-block pre .s  { color: #87C7A1; }
+.code-block pre .c  { color: var(--text-muted); font-style: italic; }
+.code-block pre .v  { color: var(--gold); }
+.code-block pre .n  { color: #7ab3e0; }
+.code-block pre .h  { color: var(--text); font-weight: 600; }
+
+/* ── BLOCO VISUAL CARD ── */
+.bloco-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.bloco-card {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px 20px;
+  border-top: 3px solid var(--border);
+  transition: border-color .2s;
+}
+
+.bloco-card:hover { border-top-color: var(--gold); }
+
+.bloco-card.red-top   { border-top-color: var(--red); }
+.bloco-card.green-top { border-top-color: var(--green); }
+.bloco-card.gold-top  { border-top-color: var(--gold); }
+.bloco-card.blue-top  { border-top-color: #4A90D9; }
+
+.bloco-num {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-muted);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+.bloco-card h4 {
+  font-family: var(--font-serif);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 6px;
+}
+
+.bloco-card p {
+  font-size: 12.5px;
+  color: var(--text-dim);
+  line-height: 1.6;
+}
+
+/* ── CHECKLIST ── */
+.checklist-section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+
+.checklist-header {
+  background: var(--surface2);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 20px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+.checklist-items {
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.check-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  cursor: pointer;
+}
+
+.check-item input[type="checkbox"] {
+  appearance: none;
+  width: 16px; height: 16px;
+  border: 1.5px solid var(--border2);
+  border-radius: 3px;
+  flex-shrink: 0;
+  margin-top: 3px;
+  cursor: pointer;
+  transition: all .2s;
+  position: relative;
+}
+
+.check-item input[type="checkbox"]:checked {
+  background: var(--green);
+  border-color: var(--green);
+}
+
+.check-item input[type="checkbox"]:checked::after {
+  content: '✓';
+  position: absolute;
+  top: -2px; left: 2px;
+  font-size: 11px;
+  color: white;
+  font-weight: 700;
+}
+
+.check-item label {
+  font-size: 13.5px;
+  color: var(--text-dim);
+  cursor: pointer;
+  line-height: 1.5;
+  transition: color .2s;
+}
+
+.check-item:has(input:checked) label {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+/* ── TABLE ── */
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  margin: 16px 0;
+}
+
+.data-table th {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  padding: 10px 14px;
+  text-align: left;
+  border-bottom: 1px solid var(--border2);
+}
+
+.data-table td {
+  padding: 11px 14px;
+  color: var(--text-dim);
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.data-table tr:last-child td { border-bottom: none; }
+.data-table tr:hover td { background: var(--surface2); }
+.data-table .td-empresa { color: var(--text); font-weight: 500; }
+.data-table .td-ref { font-family: var(--font-mono); font-size: 11px; color: var(--gold); }
+.data-table .td-igual { color: #4dba90; }
+
+/* ── SWOT GRID ── */
+.swot-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 16px 0;
+}
+
+.swot-card {
+  border: 1px solid;
+  border-radius: var(--radius);
+  padding: 16px;
+}
+
+.swot-card.forcas      { border-color: rgba(15,107,75,0.4);   background: rgba(15,107,75,0.06); }
+.swot-card.fraquezas   { border-color: rgba(184,14,2,0.4);    background: rgba(184,14,2,0.06); }
+.swot-card.oportunidades { border-color: rgba(201,168,106,0.4); background: rgba(201,168,106,0.06); }
+.swot-card.ameacas     { border-color: rgba(100,100,100,0.4); background: rgba(50,50,50,0.4); }
+
+.swot-card h5 {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+
+.swot-card.forcas h5      { color: #4dba90; }
+.swot-card.fraquezas h5   { color: #ff7070; }
+.swot-card.oportunidades h5 { color: var(--gold); }
+.swot-card.ameacas h5     { color: var(--text-muted); }
+
+.swot-card ul {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--text-dim);
+}
+
+.swot-card ul li::before { content: '· '; color: var(--text-muted); }
+
+/* ── ALERT CRITICAL ── */
+.alert-critical {
+  background: rgba(184,14,2,0.08);
+  border: 1px solid rgba(184,14,2,0.35);
+  border-radius: var(--radius);
+  padding: 18px 22px;
+  margin: 16px 0;
+}
+
+.alert-critical .ac-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--red);
+  margin-bottom: 8px;
+}
+
+.alert-critical p {
+  font-size: 13.5px;
+  color: var(--text-dim);
+  line-height: 1.6;
+}
+
+.alert-critical .ac-model {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: #4dba90;
+  background: rgba(15,107,75,0.15);
+  border: 1px solid rgba(15,107,75,0.3);
+  border-radius: 4px;
+  padding: 2px 10px;
+  display: inline-block;
+  margin: 8px 0 4px;
+}
+
+.alert-critical .ac-model-bad {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: #ff7070;
+  background: var(--red-dim);
+  border: 1px solid rgba(184,14,2,0.3);
+  border-radius: 4px;
+  padding: 2px 10px;
+  display: inline-block;
+  text-decoration: line-through;
+}
+
+/* ── GUIDE TABLE ── */
+.guide-table-wrap {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+/* ── FOOTER ── */
+.doc-footer {
+  border-top: 1px solid var(--border);
+  padding: 32px 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  background: linear-gradient(135deg, rgba(201,168,106,0.03) 0%, transparent 60%);
+}
+
+.doc-footer .footer-text {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+  letter-spacing: 1px;
+}
+
+.doc-footer .footer-version {
+  font-size: 11px;
+  color: var(--text-muted);
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 4px 12px;
+  font-family: var(--font-mono);
+}
+
+/* ── DIVIDER ── */
+.divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--border2), transparent);
+  margin: 40px 0;
+}
+
+/* ── SCROLL TOP ── */
+.scroll-top {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  width: 38px; height: 38px;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--text-dim);
+  font-size: 16px;
+  transition: all .2s;
+  z-index: 200;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.scroll-top.visible { opacity: 1; pointer-events: auto; }
+.scroll-top:hover { color: var(--gold); border-color: var(--gold); }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 900px) {
+  .sidebar { display: none; }
+  .main { margin-left: 0; max-width: 100vw; }
+  .top-banner, .content { padding-left: 24px; padding-right: 24px; }
+  .alert-banner { margin: 24px; }
+  .bloco-grid { grid-template-columns: 1fr; }
+  .swot-grid { grid-template-columns: 1fr; }
+  .doc-footer { flex-direction: column; gap: 12px; text-align: center; padding: 24px; }
+}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <div class="sidebar-logo">
+    <span class="badge">Método TFA</span>
+    <h1>Funil de Diagnóstico Estratégico com IA</h1>
+    <div class="version">Versão 4.0 · thayanefidelis.com</div>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-label">Início</div>
+    <a href="#visao" class="nav-item active">
+      <span class="nav-dot gold"></span>O que é este projeto
+    </a>
+    <a href="#arquitetura" class="nav-item">
+      <span class="nav-dot"></span>Arquitetura
+    </a>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-label">Módulos do Projeto</div>
+    <a href="#modulo0" class="nav-item warning">
+      <span class="nav-dot red"></span>Módulo 0 — Configuração
+    </a>
+    <a href="#modulo1" class="nav-item">
+      <span class="nav-dot"></span>Módulo 1 — Página de Entrada
+    </a>
+    <a href="#modulo2" class="nav-item">
+      <span class="nav-dot"></span>Módulo 2 — Questionário
+    </a>
+    <a href="#modulo3" class="nav-item">
+      <span class="nav-dot"></span>Módulo 3 — Cadastro
+    </a>
+    <a href="#modulo4" class="nav-item">
+      <span class="nav-dot green"></span>Módulo 4 — Diagnóstico IA
+    </a>
+    <a href="#modulo5" class="nav-item">
+      <span class="nav-dot gold"></span>Módulo 5 — Oferta
+    </a>
+    <a href="#modulo6" class="nav-item">
+      <span class="nav-dot blue"></span>Módulo 6 — Painel Admin
+    </a>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-label">Referência</div>
+    <a href="#checklist" class="nav-item">
+      <span class="nav-dot green"></span>Checklist de Entrega
+    </a>
+    <a href="#guia" class="nav-item">
+      <span class="nav-dot"></span>Guia de Adaptação
+    </a>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<main class="main">
+
+  <!-- TOP BANNER -->
+  <div class="top-banner">
+    <div class="banner-tag">Método TFA · Estrutura do Projeto</div>
+    <h1>Funil de <em>Diagnóstico Estratégico</em> com IA</h1>
+    <p class="subtitle">Arquitetura completa para criar um funil de diagnóstico com geração de relatório por inteligência artificial — adaptável a qualquer empresa, nicho e objetivo.</p>
+    <div class="banner-pills">
+      <span class="pill pill-green">Qualquer nicho</span>
+      <span class="pill pill-gold">Método TFA · v4.0</span>
+      <span class="pill pill-red">Configuração obrigatória antes de executar</span>
+    </div>
+  </div>
+
+  <!-- AVISO -->
+  <div class="alert-banner">
+    <div class="alert-icon">⚠️</div>
+    <div>
+      <strong>LEIA ANTES DE EXECUTAR</strong>
+      <p>Este documento é uma <b>estrutura de projeto</b>, não um projeto pronto. Antes de construir qualquer coisa, preencha o <b>Módulo 0</b> com as definições da sua empresa. Somente após a confirmação, a IA estará apta a adaptar e executar cada módulo com a identidade, o público e o objetivo corretos.</p>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- O QUE É -->
+    <div class="section" id="visao">
+      <div class="section-header">
+        <span class="section-num">VISÃO</span>
+        <h2>O que é este projeto</h2>
+      </div>
+      <p style="color:var(--text-dim);max-width:680px;margin-bottom:24px;">Um funil de diagnóstico estratégico completo, alimentado por inteligência artificial, que conduz o visitante por um questionário estruturado, gera um diagnóstico visual personalizado em tempo real e apresenta uma oferta de serviços ao final. O sistema é <strong style="color:var(--text)">universal</strong> — funciona para qualquer segmento, desde que as configurações do Módulo 0 sejam preenchidas.</p>
+
+      <div class="bloco-grid" style="grid-template-columns:repeat(3,1fr)">
+        <div class="bloco-card gold-top">
+          <div class="bloco-num">Etapa 1</div>
+          <h4>Questionário estratégico</h4>
+          <p>Blocos temáticos com perguntas geradas pela IA com base no público e objetivo definidos.</p>
+        </div>
+        <div class="bloco-card green-top">
+          <div class="bloco-num">Etapa 2</div>
+          <h4>Diagnóstico gerado por IA</h4>
+          <p>Score, radar, SWOT, soluções e plano de ação gerados em tempo real com streaming.</p>
+        </div>
+        <div class="bloco-card red-top">
+          <div class="bloco-num">Etapa 3</div>
+          <h4>Oferta de conversão</h4>
+          <p>Planos e serviços apresentados após o diagnóstico com CTA personalizado e tabela comparativa.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ARQUITETURA -->
+    <div class="section" id="arquitetura">
+      <div class="section-header">
+        <span class="section-num">ARQ</span>
+        <h2>Arquitetura do projeto</h2>
+      </div>
+      <div class="arch-box">
+<span class="arch-box-inner">┌─────────────────────────────────────────────────────────────────┐</span>
+<span class="arch-box-inner">│                    ARQUITETURA DO PROJETO                       │</span>
+<span class="arch-box-inner">│                                                                 │</span>
+<span class="arch-box-inner">│  </span><span class="arch-label">[MÓDULO 0 — CONFIGURAÇÃO INICIAL OBRIGATÓRIA]</span><span class="arch-box-inner">               │</span>
+<span class="arch-box-inner">│  </span><span class="arch-comment">Identidade · Público · Objetivo · Paleta · Tipografia            │</span>
+<span class="arch-box-inner">│       │                                                           │</span>
+<span class="arch-arrow">│       ▼                                                           │</span>
+<span class="arch-box-inner">│  </span><span class="arch-label">[MÓDULO 1 — PÁGINA DE ENTRADA]</span><span class="arch-box-inner">                              │</span>
+<span class="arch-comment">│       Headline · Checklist · Botão começar                      │</span>
+<span class="arch-box-inner">│       │                                                           │</span>
+<span class="arch-arrow">│       ▼                                                           │</span>
+<span class="arch-box-inner">│  </span><span class="arch-label">[MÓDULO 2 — QUESTIONÁRIO — 5 BLOCOS — 15 A 20 PERGUNTAS]</span><span class="arch-box-inner">    │</span>
+<span class="arch-comment">│       Gerado pela IA com base no público e objetivo do Módulo 0 │</span>
+<span class="arch-box-inner">│       │                                                           │</span>
+<span class="arch-arrow">│       ▼                                                           │</span>
+<span class="arch-box-inner">│  </span><span class="arch-label">[MÓDULO 3 — CADASTRO DO LEAD]</span><span class="arch-box-inner">                               │</span>
+<span class="arch-comment">│       Nome · Empresa · E-mail · WhatsApp · Site                  │</span>
+<span class="arch-box-inner">│       │                                                           │</span>
+<span class="arch-arrow">│       ▼                                                           │</span>
+<span class="arch-box-inner">│  </span><span class="arch-label">[MÓDULO 4 — DIAGNÓSTICO GERADO PELA IA — TEMPO REAL]</span><span class="arch-box-inner">        │</span>
+<span class="arch-comment">│       Score · Radar · Perfil · SWOT · Soluções · Ação           │</span>
+<span class="arch-box-inner">│       │                                                           │</span>
+<span class="arch-arrow">│       ▼                                                           │</span>
+<span class="arch-box-inner">│  </span><span class="arch-label">[CTA — BOTÃO DE CONVERSÃO PERSONALIZADO]</span><span class="arch-box-inner">                     │</span>
+<span class="arch-box-inner">│       │                                                           │</span>
+<span class="arch-arrow">│       ▼                                                           │</span>
+<span class="arch-box-inner">│  </span><span class="arch-label">[MÓDULO 5 — PÁGINA DE OFERTA]</span><span class="arch-box-inner">                               │</span>
+<span class="arch-comment">│       Planos · Comparativo · Botão falar com equipe              │</span>
+<span class="arch-box-inner">│                                                                   │</span>
+<span class="arch-comment">│  ─────────────────────────────────────────────────────────────  │</span>
+<span class="arch-box-inner">│                                                                   │</span>
+<span class="arch-box-inner">│  </span><span class="arch-label">[MÓDULO 6 — PAINEL DE GESTÃO — ÁREA RESTRITA]</span><span class="arch-box-inner">               │</span>
+<span class="arch-comment">│       Cadastros · Respostas · Scores · Relatórios · Config       │</span>
+<span class="arch-box-inner">└─────────────────────────────────────────────────────────────────┘</span>
+      </div>
+    </div>
+
+    <!-- MÓDULO 0 -->
+    <div class="section" id="modulo0">
+      <div class="section-header">
+        <span class="section-num red">MÓDULO 0</span>
+        <h2>Configuração inicial obrigatória</h2>
+      </div>
+
+      <div class="alert-banner" style="margin:0 0 24px;">
+        <div class="alert-icon">🔴</div>
+        <div>
+          <strong>EXECUTE ANTES DE QUALQUER COISA</strong>
+          <p>A IA utilizará estas definições para adaptar <b>todos</b> os módulos seguintes. Não pule esta etapa. Não assuma valores padrão.</p>
+        </div>
+      </div>
+
+      <!-- 0.1 -->
+      <div class="module-card">
+        <div class="module-card-header">
+          <h3>0.1 — Identidade da empresa</h3>
+          <span class="module-tag tag-required">Obrigatório</span>
+        </div>
+        <div class="module-card-body">
+          <div class="instrucao">
+            <strong>Instrução para a IA</strong>
+            Solicite ao usuário as informações abaixo antes de prosseguir. Não assuma nenhum valor padrão. Aguarde as respostas completas.
+          </div>
+          <ul class="question-list">
+            <li class="question-item">
+              <span class="q-num">01</span>
+              <div class="q-body">
+                <strong>Qual é o nome da sua empresa ou marca?</strong>
+                <div class="q-format">TEXTO LIVRE</div>
+              </div>
+            </li>
+            <li class="question-item">
+              <span class="q-num">02</span>
+              <div class="q-body">
+                <strong>Qual é o nicho ou segmento de mercado em que você atua?</strong>
+                <div class="q-format">TEXTO LIVRE</div>
+                <div class="q-hint">Ex: saúde, educação, varejo, serviços jurídicos, tecnologia...</div>
+              </div>
+            </li>
+            <li class="question-item">
+              <span class="q-num">03</span>
+              <div class="q-body">
+                <strong>Descreva em 2 a 3 frases o que você oferece e para quem.</strong>
+                <div class="q-format">TEXTO LIVRE</div>
+              </div>
+            </li>
+            <li class="question-item">
+              <span class="q-num">04</span>
+              <div class="q-body">
+                <strong>Qual é o tom de voz da sua marca?</strong>
+                <div class="q-format">MÚLTIPLA ESCOLHA OU TEXTO LIVRE</div>
+                <div class="q-hint">Ex: formal e executivo / descontraído e direto / técnico e especialista / acolhedor e empático</div>
+              </div>
+            </li>
+            <li class="question-item">
+              <span class="q-num">05</span>
+              <div class="q-body">
+                <strong>Defina a paleta de cores da sua marca.</strong>
+                <div class="q-format">CAMPOS DE COR (HEX)</div>
+                <div class="q-hint">Cor principal · Cor de apoio · Cor de destaque · Cor de fundo. Se não tiver paleta definida, informe e a IA sugerirá uma alinhada ao seu segmento.</div>
+              </div>
+            </li>
+            <li class="question-item">
+              <span class="q-num">06</span>
+              <div class="q-body">
+                <strong>Defina a tipografia da sua marca.</strong>
+                <div class="q-format">TEXTO LIVRE</div>
+                <div class="q-hint">Fonte para títulos + fonte para corpo. Se não tiver, informe e a IA sugerirá uma combinação adequada ao seu posicionamento.</div>
+              </div>
+            </li>
+            <li class="question-item">
+              <span class="q-num">07</span>
+              <div class="q-body">
+                <strong>Você possui logotipo?</strong>
+                <div class="q-format">SIM / NÃO</div>
+                <div class="q-hint">Se sim, informe o formato disponível (PNG, SVG) para inclusão no cabeçalho do diagnóstico.</div>
+              </div>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- 0.2 -->
+      <div class="module-card">
+        <div class="module-card-header">
+          <h3>0.2 — Público-alvo do diagnóstico</h3>
+          <span class="module-tag tag-required">Obrigatório</span>
+        </div>
+        <div class="module-card-body">
+          <div class="instrucao">
+            <strong>Instrução para a IA</strong>
+            Com base no nicho informado, faça as perguntas abaixo. As perguntas do Módulo 2 serão construídas com base nessas respostas. Não avance antes de tê-las.
+          </div>
+          <ul class="question-list">
+            <li class="question-item">
+              <span class="q-num">08</span>
+              <div class="q-body">
+                <strong>Quem é o seu público-alvo principal?</strong>
+                <div class="q-format">TEXTO LIVRE</div>
+                <div class="q-hint">Ex: médicos que querem digitalizar clínicas / coaches que querem criar infoprodutos / donos de restaurante que querem automatizar pedidos</div>
+              </div>
+            </li>
+            <li class="question-item">
+              <span class="q-num">09</span>
+              <div class="q-body">
+                <strong>Qual é o principal problema ou dor que o seu público enfrenta e que o seu serviço resolve?</strong>
+                <div class="q-format">TEXTO LIVRE</div>
+              </div>
+            </li>
+            <li class="question-item">
+              <span class="q-num">10</span>
+              <div class="q-body">
+                <strong>O que o seu público mais deseja alcançar?</strong>
+                <div class="q-format">TEXTO LIVRE</div>
+                <div class="q-hint">Resultado final, transformação esperada</div>
+              </div>
+            </li>
+            <li class="question-item">
+              <span class="q-num">11</span>
+              <div class="q-body">
+                <strong>Qual é o nível de maturidade digital típico do seu público?</strong>
+                <div class="q-format">MÚLTIPLA ESCOLHA</div>
+                <div class="q-hint">Leigo / Intermediário / Avançado</div>
+              </div>
+            </li>
+            <li class="question-item">
+              <span class="q-num">12</span>
+              <div class="q-body">
+                <strong>Existe alguma linguagem, termo ou jargão do seu nicho que deve ser utilizado ou evitado?</strong>
+                <div class="q-format">TEXTO LIVRE</div>
+              </div>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- 0.3 -->
+      <div class="module-card">
+        <div class="module-card-header">
+          <h3>0.3 — Objetivo do funil</h3>
+          <span class="module-tag tag-required">Obrigatório</span>
+        </div>
+        <div class="module-card-body">
+          <div class="instrucao">
+            <strong>Instrução para a IA</strong>
+            Estas definições determinam o que o funil deve converter e como a oferta final será apresentada.
+          </div>
+          <ul class="question-list">
+            <li class="question-item">
+              <span class="q-num">13</span>
+              <div class="q-body">
+                <strong>Qual é o objetivo principal deste funil?</strong>
+                <div class="q-format">MÚLTIPLA ESCOLHA OU TEXTO LIVRE</div>
+                <div class="q-hint">Ex: vender consultoria / gerar leads qualificados / capturar interessados para uma chamada / vender produto digital</div>
+              </div>
+            </li>
+            <li class="question-item">
+              <span class="q-num">14</span>
+              <div class="q-body">
+                <strong>Quais planos, pacotes ou serviços você quer oferecer ao final?</strong>
+                <div class="q-format">TEXTO LIVRE — MÍNIMO 1 · MÁXIMO 4</div>
+                <div class="q-hint">Descreva cada um com nome, o que inclui e, se quiser, o preço.</div>
+              </div>
+            </li>
+            <li class="question-item">
+              <span class="q-num">15</span>
+              <div class="q-body">
+                <strong>Para onde o botão "Avançar agora" deve direcionar?</strong>
+                <div class="q-format">TEXTO LIVRE</div>
+                <div class="q-hint">Ex: checkout / WhatsApp / Calendly / formulário de contato / e-mail</div>
+              </div>
+            </li>
+            <li class="question-item">
+              <span class="q-num">16</span>
+              <div class="q-body">
+                <strong>Existe algum texto ou frase de marca obrigatória no funil ou no diagnóstico?</strong>
+                <div class="q-format">TEXTO LIVRE</div>
+              </div>
+            </li>
+            <li class="question-item">
+              <span class="q-num">17</span>
+              <div class="q-body">
+                <strong>Há alguma restrição de conteúdo que NÃO deve aparecer no diagnóstico ou na oferta?</strong>
+                <div class="q-format">TEXTO LIVRE</div>
+              </div>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- 0.4 Confirmação -->
+      <div class="module-card">
+        <div class="module-card-header">
+          <h3>0.4 — Confirmação antes de executar</h3>
+          <span class="module-tag tag-ia">IA</span>
+        </div>
+        <div class="module-card-body">
+          <div class="instrucao">
+            <strong>Instrução para a IA</strong>
+            Após receber todas as respostas acima, apresente ao usuário um resumo com: nome da empresa, nicho, público-alvo, tom de voz, paleta de cores, tipografia, objetivo do funil, planos/serviços e destino dos CTAs. Em seguida, pergunte: <em style="color:var(--gold)">"Este resumo está correto? Posso prosseguir para a construção com essas definições?"</em> — Somente após a confirmação, avance para o Módulo 1.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MÓDULO 1 -->
+    <div class="section" id="modulo1">
+      <div class="section-header">
+        <span class="section-num">MÓDULO 1</span>
+        <h2>Página de entrada</h2>
+      </div>
+      <div class="instrucao">
+        <strong>Instrução para a IA</strong>
+        Construir a página de entrada utilizando a identidade visual, o tom de voz e o público definidos no Módulo 0. Todos os textos devem ser adaptados ao nicho e ao objetivo. Não utilizar textos genéricos.
+      </div>
+
+      <div class="bloco-grid">
+        <div class="bloco-card gold-top">
+          <div class="bloco-num">Elemento 1</div>
+          <h4>Headline principal</h4>
+          <p>Comunicar: o que o visitante vai receber · o tema central alinhado ao nicho · o resultado esperado.<br><br>
+          <em style="color:var(--text-muted);font-size:12px;">"[Diagnóstico] Gratuito para [público] que quer [resultado] com [diferencial]"</em></p>
+        </div>
+        <div class="bloco-card gold-top">
+          <div class="bloco-num">Elemento 2</div>
+          <h4>Subtítulo</h4>
+          <p>2 a 3 linhas explicando como funciona, o que receberá e o que o diagnóstico vai revelar.</p>
+        </div>
+        <div class="bloco-card gold-top">
+          <div class="bloco-num">Elemento 3</div>
+          <h4>Etapas do questionário</h4>
+          <p>Ícones numerados em linha horizontal com os títulos dos 5 blocos do Módulo 2.</p>
+        </div>
+        <div class="bloco-card gold-top">
+          <div class="bloco-num">Elemento 4</div>
+          <h4>Checklist — O que vai receber</h4>
+          <p>Score · Radar de maturidade · SWOT personalizada · Ideias de soluções · Mapa de oportunidades · Análise de gap · Plano de ação · Linha do tempo projetada</p>
+        </div>
+      </div>
+
+      <div style="margin-top:20px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px 22px;">
+        <div style="font-family:var(--font-mono);font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--text-muted);margin-bottom:10px;">Botão CTA</div>
+        <p style="font-size:13.5px;color:var(--text-dim);">Texto definido pela empresa no Módulo 0.3 · Cor protagonista da paleta · Texto branco · Tamanho grande · Centralizado</p>
+      </div>
+    </div>
+
+    <!-- MÓDULO 2 -->
+    <div class="section" id="modulo2">
+      <div class="section-header">
+        <span class="section-num">MÓDULO 2</span>
+        <h2>Questionário de diagnóstico</h2>
+      </div>
+      <div class="instrucao">
+        <strong>Instrução para a IA — CRÍTICO</strong>
+        O questionário deve ser construído com base no público-alvo, nas dores e no objetivo definidos no Módulo 0. NÃO copiar perguntas genéricas. Cada pergunta deve fazer sentido para o nicho específico. Antes de criar, a IA deve: (1) identificar os 5 blocos temáticos relevantes, (2) propor os títulos ao usuário para aprovação, (3) criar de 3 a 5 perguntas por bloco (total: 15 a 20), (4) apresentar para revisão antes de codificar.
+      </div>
+
+      <div style="margin-bottom:24px;">
+        <div style="font-family:var(--font-serif);font-size:18px;color:var(--beige);margin-bottom:14px;">Estrutura padrão dos 5 blocos</div>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:14px 18px;display:flex;gap:14px;align-items:center;">
+            <span style="font-family:var(--font-mono);font-size:11px;color:var(--gold);background:var(--gold-dim);border:1px solid rgba(201,168,106,0.3);border-radius:4px;padding:3px 10px;flex-shrink:0;">BLOCO 1</span>
+            <div>
+              <div style="font-size:13.5px;color:var(--text);font-weight:500;">Perfil e contexto do respondente</div>
+              <div style="font-size:12px;color:var(--text-muted);">Quem é, o que faz, há quanto tempo, porte e maturidade atual</div>
+            </div>
+          </div>
+          <div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:14px 18px;display:flex;gap:14px;align-items:center;">
+            <span style="font-family:var(--font-mono);font-size:11px;color:var(--gold);background:var(--gold-dim);border:1px solid rgba(201,168,106,0.3);border-radius:4px;padding:3px 10px;flex-shrink:0;">BLOCO 2</span>
+            <div>
+              <div style="font-size:13.5px;color:var(--text);font-weight:500;">Processos, operação ou rotina atual</div>
+              <div style="font-size:12px;color:var(--text-muted);">O que é feito hoje, como funciona por dentro, gargalos visíveis</div>
+            </div>
+          </div>
+          <div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:14px 18px;display:flex;gap:14px;align-items:center;">
+            <span style="font-family:var(--font-mono);font-size:11px;color:var(--gold);background:var(--gold-dim);border:1px solid rgba(201,168,106,0.3);border-radius:4px;padding:3px 10px;flex-shrink:0;">BLOCO 3</span>
+            <div>
+              <div style="font-size:13.5px;color:var(--text);font-weight:500;">Dores, desafios e obstáculos</div>
+              <div style="font-size:12px;color:var(--text-muted);">O que trava o crescimento, impacto na receita, tentativas anteriores</div>
+            </div>
+          </div>
+          <div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:14px 18px;display:flex;gap:14px;align-items:center;">
+            <span style="font-family:var(--font-mono);font-size:11px;color:var(--gold);background:var(--gold-dim);border:1px solid rgba(201,168,106,0.3);border-radius:4px;padding:3px 10px;flex-shrink:0;">BLOCO 4</span>
+            <div>
+              <div style="font-size:13.5px;color:var(--text);font-weight:500;">Recursos, ferramentas ou maturidade atual</div>
+              <div style="font-size:12px;color:var(--text-muted);">Tecnologias em uso, familiaridade com IA, disposição para mudança</div>
+            </div>
+          </div>
+          <div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:14px 18px;display:flex;gap:14px;align-items:center;">
+            <span style="font-family:var(--font-mono);font-size:11px;color:var(--gold);background:var(--gold-dim);border:1px solid rgba(201,168,106,0.3);border-radius:4px;padding:3px 10px;flex-shrink:0;">BLOCO 5</span>
+            <div>
+              <div style="font-size:13.5px;color:var(--text);font-weight:500;">Visão, objetivos e potencial futuro</div>
+              <div style="font-size:12px;color:var(--text-muted);">O que quer criar, como monetizar, conquistas esperadas em 12 meses</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="module-card">
+        <div class="module-card-header">
+          <h3>Especificações de interface</h3>
+          <span class="module-tag tag-optional">UI/UX</span>
+        </div>
+        <div class="module-card-body">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+            <div>
+              <div style="font-family:var(--font-mono);font-size:10px;letter-spacing:2px;color:var(--text-muted);text-transform:uppercase;margin-bottom:10px;">Comportamento</div>
+              <ul style="list-style:none;display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(--text-dim);">
+                <li>→ Barra de progresso % no topo</li>
+                <li>→ Uma pergunta exibida por vez</li>
+                <li>→ Transição suave entre perguntas</li>
+                <li>→ Respostas salvas em localStorage</li>
+                <li>→ Mensagens de incentivo entre blocos</li>
+              </ul>
+            </div>
+            <div>
+              <div style="font-family:var(--font-mono);font-size:10px;letter-spacing:2px;color:var(--text-muted);text-transform:uppercase;margin-bottom:10px;">Formatos disponíveis</div>
+              <ul style="list-style:none;display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(--text-dim);">
+                <li>→ Múltipla escolha — escolha única</li>
+                <li>→ Múltipla escolha — múltipla seleção</li>
+                <li>→ Escala visual 1 a 5 com âncoras</li>
+                <li>→ Texto livre com placeholder orientador</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MÓDULO 3 -->
+    <div class="section" id="modulo3">
+      <div class="section-header">
+        <span class="section-num">MÓDULO 3</span>
+        <h2>Cadastro do lead</h2>
+      </div>
+      <div class="instrucao">
+        <strong>Instrução para a IA</strong>
+        Exibir o formulário APÓS a conclusão do questionário e ANTES da geração do diagnóstico. O texto de contextualização deve ser adaptado ao tom de voz e ao nicho. Perguntar ao usuário se deseja incluir campos adicionais específicos do seu nicho.
+      </div>
+      <table class="data-table">
+        <thead>
+          <tr><th>Campo</th><th>Tipo</th><th>Obrigatoriedade</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="td-empresa">Nome completo</td><td>text</td><td><span style="color:#4dba90">Obrigatório</span></td></tr>
+          <tr><td class="td-empresa">Nome da empresa</td><td>text</td><td><span style="color:#4dba90">Obrigatório</span></td></tr>
+          <tr><td class="td-empresa">E-mail profissional</td><td>email</td><td><span style="color:#4dba90">Obrigatório</span></td></tr>
+          <tr><td class="td-empresa">WhatsApp com DDD</td><td>tel</td><td><span style="color:#4dba90">Obrigatório</span></td></tr>
+          <tr><td class="td-empresa">Site ou rede social</td><td>url</td><td><span style="color:var(--text-muted)">Opcional</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- MÓDULO 4 -->
+    <div class="section" id="modulo4">
+      <div class="section-header">
+        <span class="section-num green">MÓDULO 4</span>
+        <h2>Diagnóstico gerado pela IA</h2>
+      </div>
+
+      <!-- Alerta modelo -->
+      <div class="alert-critical">
+        <div class="ac-label">⚠️ Especificação crítica — Modelo de IA</div>
+        <p>Use <strong>sempre</strong> o modelo:</p>
+        <div class="ac-model">claude-sonnet-4-20250514</div>
+        <p style="margin-top:8px;">Nunca use:</p>
+        <div class="ac-model-bad">claude_sonnet_4_6</div>
+        <p style="margin-top:8px;font-size:12.5px;">Variantes alternativas causam timeout de 30–60 segundos ou falha silenciosa. Configurar timeout máximo de 90s com fallback de erro e botão "Tentar novamente".</p>
+      </div>
+
+      <!-- Blocos do diagnóstico -->
+      <div style="font-family:var(--font-serif);font-size:20px;color:var(--beige);margin:28px 0 16px;">12 blocos visuais obrigatórios</div>
+      <div class="instrucao">
+        <strong>Instrução para a IA</strong>
+        O diagnóstico NÃO deve ser texto corrido. Deve ser renderizado visualmente com componentes distintos, utilizando a paleta e tipografia definidas no Módulo 0. Cada bloco abaixo é obrigatório.
+      </div>
+
+      <div class="bloco-grid">
+        <div class="bloco-card red-top">
+          <div class="bloco-num">Bloco 0</div>
+          <h4>Cabeçalho personalizado</h4>
+          <p>Logo · Label "ANÁLISE COMPLETA" · Nome do respondente em destaque · Título personalizado · Parágrafo de abertura (3-4 linhas, centrado, empático)</p>
+        </div>
+        <div class="bloco-card gold-top">
+          <div class="bloco-num">Bloco 1</div>
+          <h4>Score de Potencial</h4>
+          <p>Gráfico circular animado (donut) de 0 a 100. Faixas: Em Descoberta · Em Aceleração · Em Expansão · Em Escala · Em Liderança</p>
+        </div>
+        <div class="bloco-card gold-top">
+          <div class="bloco-num">Bloco 2</div>
+          <h4>Perfil do respondente</h4>
+          <p>Arquétipo criativo + descrição + grid 2×2 de atributos (forças e pontos de atenção) + frase de impacto em itálico</p>
+        </div>
+        <div class="bloco-card green-top">
+          <div class="bloco-num">Bloco 3</div>
+          <h4>Radar de Maturidade</h4>
+          <p>Gráfico spider/radar com 6 dimensões definidas pela IA com base no nicho. Pontuação de 0 a 10 por dimensão.</p>
+        </div>
+        <div class="bloco-card green-top">
+          <div class="bloco-num">Bloco 4</div>
+          <h4>O que o diagnóstico revelou</h4>
+          <p>3 a 4 cards tipados: OPORTUNIDADE · GARGALO · POTENCIAL. Com ícones distintos e conteúdo direto das respostas.</p>
+        </div>
+        <div class="bloco-card green-top">
+          <div class="bloco-num">Bloco 5</div>
+          <h4>Análise SWOT</h4>
+          <p>Grid 2×2 com Forças · Fraquezas · Oportunidades · Ameaças. 3 a 4 pontos por quadrante. 100% personalizado pelo nicho.</p>
+        </div>
+        <div class="bloco-card red-top">
+          <div class="bloco-num">Bloco 6</div>
+          <h4>Solução recomendada</h4>
+          <p>Nome da solução + descrição + receita/resultado estimado + plano indicado + frase de conexão com o perfil</p>
+        </div>
+        <div class="bloco-card gold-top">
+          <div class="bloco-num">Bloco 7</div>
+          <h4>Mapa de oportunidades</h4>
+          <p>3 a 4 oportunidades numeradas com badge de prioridade (Alta · Média · Explorar depois), descrição e resultado esperado</p>
+        </div>
+        <div class="bloco-card blue-top">
+          <div class="bloco-num">Bloco 8</div>
+          <h4>Análise de Gap</h4>
+          <p>Ícone de alvo ◎ · "Você está a X passos" · 2 a 3 gaps com título, descrição e ação recomendada para fechar</p>
+        </div>
+        <div class="bloco-card blue-top">
+          <div class="bloco-num">Bloco 9</div>
+          <h4>Plano de ação</h4>
+          <p>Acordeão em 3 horizontes: Quick Wins (hoje) · Próximas 2 semanas · Próximos 3 meses. Checkboxes interativos.</p>
+        </div>
+        <div class="bloco-card blue-top">
+          <div class="bloco-num">Bloco 10</div>
+          <h4>Linha do tempo projetada</h4>
+          <p>4 círculos conectados: Estratégia · Criação · Validação · Lançamento. Estimativa de meses para o primeiro resultado.</p>
+        </div>
+        <div class="bloco-card red-top">
+          <div class="bloco-num">Bloco 11 + 12</div>
+          <h4>Plano recomendado + CTA</h4>
+          <p>Texto personalizado com o nome do respondente + botão principal de conversão + botão imprimir/salvar PDF</p>
+        </div>
+      </div>
+
+      <!-- Schema JSON -->
+      <div style="margin-top:32px;font-family:var(--font-serif);font-size:20px;color:var(--beige);margin-bottom:16px;">Schema JSON de retorno</div>
+      <div class="instrucao">
+        <strong>Instrução para a IA</strong>
+        Retornar SOMENTE o JSON abaixo. Não incluir texto fora do JSON. Não usar markdown nos valores. Não usar aspas duplas dentro de strings — usar aspas simples.
+      </div>
+      <div class="code-block">
+        <div class="code-block-header">
+          <span class="code-block-label">JSON · Schema do diagnóstico</span>
+          <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+        </div>
+        <pre>{
+  <span class="n">"nomeRespondente"</span>: <span class="s">"string"</span>,
+  <span class="n">"nomeEmpresa"</span>: <span class="s">"string"</span>,
+  <span class="n">"aberturaPersonalizada"</span>: <span class="s">"string"</span>,
+  <span class="n">"score"</span>: <span class="v">0</span>,
+  <span class="n">"labelScore"</span>: <span class="s">"string"</span>,
+  <span class="n">"descricaoScore"</span>: <span class="s">"string"</span>,
+  <span class="n">"arquetipoPerfil"</span>: <span class="s">"string"</span>,
+  <span class="n">"descricaoPerfil"</span>: <span class="s">"string"</span>,
+  <span class="n">"atributos"</span>: [
+    { <span class="n">"tipo"</span>: <span class="s">"forca | atencao"</span>, <span class="n">"texto"</span>: <span class="s">"string"</span> }
+  ],
+  <span class="n">"fraseSintese"</span>: <span class="s">"string"</span>,
+  <span class="n">"radar"</span>: {
+    <span class="n">"dimensao1"</span>: { <span class="n">"label"</span>: <span class="s">"string"</span>, <span class="n">"valor"</span>: <span class="v">0</span> },
+    <span class="n">"dimensao2"</span>: { <span class="n">"label"</span>: <span class="s">"string"</span>, <span class="n">"valor"</span>: <span class="v">0</span> },
+    <span class="n">"dimensao3"</span>: { <span class="n">"label"</span>: <span class="s">"string"</span>, <span class="n">"valor"</span>: <span class="v">0</span> },
+    <span class="n">"dimensao4"</span>: { <span class="n">"label"</span>: <span class="s">"string"</span>, <span class="n">"valor"</span>: <span class="v">0</span> },
+    <span class="n">"dimensao5"</span>: { <span class="n">"label"</span>: <span class="s">"string"</span>, <span class="n">"valor"</span>: <span class="v">0</span> },
+    <span class="n">"dimensao6"</span>: { <span class="n">"label"</span>: <span class="s">"string"</span>, <span class="n">"valor"</span>: <span class="v">0</span> }
+  },
+  <span class="n">"revelacoes"</span>: [
+    { <span class="n">"tipo"</span>: <span class="s">"oportunidade | gargalo | potencial"</span>,
+      <span class="n">"titulo"</span>: <span class="s">"string"</span>, <span class="n">"descricao"</span>: <span class="s">"string"</span> }
+  ],
+  <span class="n">"swot"</span>: {
+    <span class="n">"forcas"</span>: [<span class="s">"string"</span>, <span class="s">"string"</span>, <span class="s">"string"</span>],
+    <span class="n">"fraquezas"</span>: [<span class="s">"string"</span>, <span class="s">"string"</span>, <span class="s">"string"</span>],
+    <span class="n">"oportunidades"</span>: [<span class="s">"string"</span>, <span class="s">"string"</span>, <span class="s">"string"</span>],
+    <span class="n">"ameacas"</span>: [<span class="s">"string"</span>, <span class="s">"string"</span>, <span class="s">"string"</span>]
+  },
+  <span class="n">"solucaoRecomendada"</span>: {
+    <span class="n">"titulo"</span>: <span class="s">"string"</span>,
+    <span class="n">"descricao"</span>: <span class="s">"string"</span>,
+    <span class="n">"resultadoEstimado"</span>: <span class="s">"string"</span>,
+    <span class="n">"planoIndicado"</span>: <span class="s">"string"</span>,
+    <span class="n">"fraseConexao"</span>: <span class="s">"string"</span>
+  },
+  <span class="n">"mapaOportunidades"</span>: [
+    {
+      <span class="n">"numero"</span>: <span class="v">0</span>,
+      <span class="n">"titulo"</span>: <span class="s">"string"</span>,
+      <span class="n">"prioridade"</span>: <span class="s">"Alta | Média | Explorar depois"</span>,
+      <span class="n">"descricao"</span>: <span class="s">"string"</span>,
+      <span class="n">"resultado"</span>: <span class="s">"string"</span>,
+      <span class="n">"planoRecomendado"</span>: <span class="s">"string"</span>
+    }
+  ],
+  <span class="n">"analiseGap"</span>: {
+    <span class="n">"passosFaltando"</span>: <span class="v">0</span>,
+    <span class="n">"gaps"</span>: [
+      { <span class="n">"titulo"</span>: <span class="s">"string"</span>,
+        <span class="n">"descricao"</span>: <span class="s">"string"</span>,
+        <span class="n">"acaoRecomendada"</span>: <span class="s">"string"</span> }
+    ]
+  },
+  <span class="n">"planoAcao"</span>: {
+    <span class="n">"quickWins"</span>: [<span class="s">"string"</span>],
+    <span class="n">"duasSemanas"</span>: [<span class="s">"string"</span>],
+    <span class="n">"tresMeses"</span>: [<span class="s">"string"</span>]
+  },
+  <span class="n">"linhaDoTempo"</span>: {
+    <span class="n">"mesesEstimados"</span>: <span class="v">0</span>,
+    <span class="n">"resultadoEsperado"</span>: <span class="s">"string"</span>,
+    <span class="n">"fases"</span>: [
+      { <span class="n">"nome"</span>: <span class="s">"string"</span>, <span class="n">"descricao"</span>: <span class="s">"string"</span> }
+    ]
+  },
+  <span class="n">"planoRecomendadoTexto"</span>: <span class="s">"string"</span>,
+  <span class="n">"ctaTitulo"</span>: <span class="s">"string"</span>,
+  <span class="n">"ctaSubtitulo"</span>: <span class="s">"string"</span>
+}</pre>
+      </div>
+
+      <!-- System Prompt -->
+      <div style="margin-top:28px;font-family:var(--font-serif);font-size:20px;color:var(--beige);margin-bottom:16px;">System prompt da IA</div>
+      <div class="code-block">
+        <div class="code-block-header">
+          <span class="code-block-label">SYSTEM PROMPT · Preencher com dados do Módulo 0</span>
+          <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+        </div>
+        <pre><span class="c">// Preencher os campos entre [ ] com os dados do Módulo 0</span>
+
+Você é um consultor estratégico sênior especializado em
+<span class="v">[área de atuação da empresa]</span>. Seu papel é gerar diagnósticos
+estratégicos completos, altamente personalizados e orientados
+à ação para <span class="v">[perfil do público-alvo]</span>.
+
+<span class="h">Diretrizes obrigatórias:</span>
+- Nunca seja genérico. Cada frase deve referenciar as respostas.
+- Use o nome do respondente em momentos estratégicos.
+- Adapte vocabulário e exemplos ao nicho: <span class="v">[nicho do Módulo 0]</span>.
+- Tom de voz: <span class="v">[tom definido no Módulo 0]</span>.
+- Retorne SOMENTE o JSON conforme o schema fornecido.
+- Não inclua texto fora do JSON.
+- Não use markdown dentro dos valores.
+- Não use aspas duplas dentro de strings — use aspas simples.
+
+<span class="h">Dados do respondente:</span>
+<span class="c">[Inserir aqui todas as respostas do questionário, por pergunta]</span></pre>
+      </div>
+    </div>
+
+    <!-- MÓDULO 5 -->
+    <div class="section" id="modulo5">
+      <div class="section-header">
+        <span class="section-num gold">MÓDULO 5</span>
+        <h2>Página de oferta</h2>
+      </div>
+      <div class="instrucao">
+        <strong>Instrução para a IA</strong>
+        Construir a página de oferta com base nos planos/serviços definidos no Módulo 0.3. Se a empresa definiu 2 planos, exibir 2 cards. Se definiu 4, exibir 4. A estrutura abaixo é o padrão para 3 planos — adaptar conforme necessário.
+      </div>
+      <div class="bloco-grid" style="grid-template-columns:repeat(3,1fr)">
+        <div class="bloco-card gold-top">
+          <div class="bloco-num">Card de plano</div>
+          <h4>Header colorido</h4>
+          <p>Nome do plano com cor da paleta definida pela empresa no Módulo 0.1</p>
+        </div>
+        <div class="bloco-card gold-top">
+          <div class="bloco-num">Conteúdo</div>
+          <h4>Lista do que inclui</h4>
+          <p>Itens definidos pela empresa no Módulo 0.3. Um item por linha com ícone de check.</p>
+        </div>
+        <div class="bloco-card gold-top">
+          <div class="bloco-num">Conversão</div>
+          <h4>Botão + Comparativo</h4>
+          <p>Botão "Avançar agora" em cor protagonista + tabela comparativa abaixo dos cards + botão "Falar com equipe" no rodapé</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- MÓDULO 6 -->
+    <div class="section" id="modulo6">
+      <div class="section-header">
+        <span class="section-num blue">MÓDULO 6</span>
+        <h2>Painel de gestão administrativo</h2>
+      </div>
+      <div class="instrucao">
+        <strong>Acesso:</strong> rota protegida <code style="font-family:var(--font-mono);background:var(--surface3);padding:2px 8px;border-radius:3px;font-size:12px;">/admin</code> com autenticação por login e senha. Gestão completa de leads, respostas, scores e diagnósticos.
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div class="module-card">
+          <div class="module-card-header"><h3>6.1 — Dashboard principal</h3><span class="module-tag tag-admin">Admin</span></div>
+          <div class="module-card-body" style="font-size:13.5px;color:var(--text-dim);">
+            4 cards de métricas: total de cadastros · diagnósticos gerados · score médio geral · taxa de conversão<br><br>
+            Gráficos: cadastros por dia (linha) · distribuição de scores (barras) · segmentos frequentes (pizza) · funil de conversão
+          </div>
+        </div>
+        <div class="module-card">
+          <div class="module-card-header"><h3>6.2 — Lista de cadastros</h3><span class="module-tag tag-admin">Admin</span></div>
+          <div class="module-card-body" style="font-size:13.5px;color:var(--text-dim);">
+            Tabela: data · nome · empresa · segmento · score (badge) · status · plano clicado · ações [Ver] [Deletar]<br><br>
+            Filtros por data, segmento, score, plano e status · Busca por nome/empresa/e-mail · Exportar CSV
+          </div>
+        </div>
+        <div class="module-card">
+          <div class="module-card-header"><h3>6.3 — Detalhe do lead</h3><span class="module-tag tag-admin">Admin</span></div>
+          <div class="module-card-body" style="font-size:13.5px;color:var(--text-dim);">
+            Dados do lead · Todas as respostas por bloco · Diagnóstico completo (visualizar/reimprimir) · Radar individual · Notas internas · Ações: [Contatado] [Plano vendido] [Deletar com confirmação]
+          </div>
+        </div>
+        <div class="module-card">
+          <div class="module-card-header"><h3>6.4 — Análise de respostas</h3><span class="module-tag tag-admin">Admin</span></div>
+          <div class="module-card-body" style="font-size:13.5px;color:var(--text-dim);">
+            Gráficos por pergunta (% e absoluto) · Busca em respostas de texto livre · Botão [Gerar análise] → IA sintetiza padrões identificados em todas as respostas
+          </div>
+        </div>
+        <div class="module-card">
+          <div class="module-card-header"><h3>6.5 — Gestão de scores</h3><span class="module-tag tag-admin">Admin</span></div>
+          <div class="module-card-body" style="font-size:13.5px;color:var(--text-dim);">
+            Tabela ordenada por score · Faixas editáveis (label + descrição + cor) · Exportar CSV
+          </div>
+        </div>
+        <div class="module-card">
+          <div class="module-card-header"><h3>6.6 — Configurações</h3><span class="module-tag tag-admin">Admin</span></div>
+          <div class="module-card-body" style="font-size:13.5px;color:var(--text-dim);">
+            Login e senha · Chave da API Anthropic · Webhook (WhatsApp/e-mail/Slack) · Edição de textos do funil · Ativar/desativar planos · Configurar destino dos CTAs · Personalizar faixas de score
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CHECKLIST -->
+    <div class="section" id="checklist">
+      <div class="section-header">
+        <span class="section-num green">CHECK</span>
+        <h2>Checklist de entrega</h2>
+      </div>
+
+      <div class="checklist-section">
+        <div class="checklist-header">Antes de construir</div>
+        <div class="checklist-items">
+          <label class="check-item"><input type="checkbox"><label>Módulo 0 preenchido e confirmado pelo usuário</label></label>
+          <label class="check-item"><input type="checkbox"><label>Paleta de cores definida (ou sugerida pela IA)</label></label>
+          <label class="check-item"><input type="checkbox"><label>Tipografia definida (ou sugerida pela IA)</label></label>
+          <label class="check-item"><input type="checkbox"><label>Público-alvo descrito com clareza</label></label>
+          <label class="check-item"><input type="checkbox"><label>Perguntas do questionário aprovadas pelo usuário</label></label>
+          <label class="check-item"><input type="checkbox"><label>Planos/serviços da oferta definidos</label></label>
+          <label class="check-item"><input type="checkbox"><label>Destino dos CTAs configurado</label></label>
+        </div>
+      </div>
+
+      <div class="checklist-section">
+        <div class="checklist-header">Frontend — funil público</div>
+        <div class="checklist-items">
+          <label class="check-item"><input type="checkbox"><label>Página de entrada com headline, checklist e CTA</label></label>
+          <label class="check-item"><input type="checkbox"><label>Questionário com todos os blocos e mensagens de incentivo</label></label>
+          <label class="check-item"><input type="checkbox"><label>Barra de progresso funcional</label></label>
+          <label class="check-item"><input type="checkbox"><label>Formulário de cadastro com validação</label></label>
+          <label class="check-item"><input type="checkbox"><label>Loading animado durante geração do diagnóstico</label></label>
+          <label class="check-item"><input type="checkbox"><label>Diagnóstico com todos os 12 blocos visuais</label></label>
+          <label class="check-item"><input type="checkbox"><label>Score em gráfico circular animado</label></label>
+          <label class="check-item"><input type="checkbox"><label>Radar em gráfico spider/radar</label></label>
+          <label class="check-item"><input type="checkbox"><label>Botão imprimir / salvar PDF funcional</label></label>
+          <label class="check-item"><input type="checkbox"><label>CTA ao final do diagnóstico</label></label>
+          <label class="check-item"><input type="checkbox"><label>Página de oferta com planos e tabela comparativa</label></label>
+          <label class="check-item"><input type="checkbox"><label>Responsividade mobile completa</label></label>
+          <label class="check-item"><input type="checkbox"><label>Paleta da empresa aplicada em 100% dos componentes</label></label>
+        </div>
+      </div>
+
+      <div class="checklist-section">
+        <div class="checklist-header">Técnico — IA e dados</div>
+        <div class="checklist-items">
+          <label class="check-item"><input type="checkbox"><label>Modelo correto: claude-sonnet-4-20250514</label></label>
+          <label class="check-item"><input type="checkbox"><label>Streaming ativo para geração em tempo real</label></label>
+          <label class="check-item"><input type="checkbox"><label>Timeout configurado (máximo 90s)</label></label>
+          <label class="check-item"><input type="checkbox"><label>Fallback de erro com botão "Tentar novamente"</label></label>
+          <label class="check-item"><input type="checkbox"><label>Respostas salvas no banco antes da geração</label></label>
+          <label class="check-item"><input type="checkbox"><label>Score calculado automaticamente</label></label>
+          <label class="check-item"><input type="checkbox"><label>JSON do diagnóstico salvo para o painel</label></label>
+        </div>
+      </div>
+
+      <div class="checklist-section">
+        <div class="checklist-header">Painel administrativo</div>
+        <div class="checklist-items">
+          <label class="check-item"><input type="checkbox"><label>Login com autenticação protegida</label></label>
+          <label class="check-item"><input type="checkbox"><label>Dashboard com métricas e gráficos</label></label>
+          <label class="check-item"><input type="checkbox"><label>Lista de cadastros com filtros, busca e exportação CSV</label></label>
+          <label class="check-item"><input type="checkbox"><label>Detalhe do lead completo com respostas e radar</label></label>
+          <label class="check-item"><input type="checkbox"><label>Análise agregada de respostas por pergunta</label></label>
+          <label class="check-item"><input type="checkbox"><label>Gestão de scores com faixas editáveis</label></label>
+          <label class="check-item"><input type="checkbox"><label>Função deletar com confirmação obrigatória</label></label>
+          <label class="check-item"><input type="checkbox"><label>Configurações da API e webhooks</label></label>
+        </div>
+      </div>
+    </div>
+
+    <!-- GUIA DE ADAPTAÇÃO -->
+    <div class="section" id="guia">
+      <div class="section-header">
+        <span class="section-num">GUIA</span>
+        <h2>Adaptação para qualquer nicho</h2>
+      </div>
+      <p style="color:var(--text-dim);margin-bottom:20px;max-width:640px;font-size:14px;">Este template é universal. A tabela abaixo mostra exatamente o que cada empresa deve definir — e o que permanece igual para todos.</p>
+
+      <div class="guide-table-wrap">
+        <table class="data-table" style="margin:0">
+          <thead>
+            <tr><th>Elemento</th><th>Definido por</th><th>Onde definir</th></tr>
+          </thead>
+          <tbody>
+            <tr><td class="td-empresa">Nome da empresa / logo</td><td>Empresa</td><td class="td-ref">Módulo 0.1</td></tr>
+            <tr><td class="td-empresa">Paleta de cores</td><td>Empresa</td><td class="td-ref">Módulo 0.1</td></tr>
+            <tr><td class="td-empresa">Tipografia</td><td>Empresa</td><td class="td-ref">Módulo 0.1</td></tr>
+            <tr><td class="td-empresa">Tom de voz</td><td>Empresa</td><td class="td-ref">Módulo 0.1</td></tr>
+            <tr><td class="td-empresa">Público-alvo</td><td>Empresa</td><td class="td-ref">Módulo 0.2</td></tr>
+            <tr><td class="td-empresa">Perguntas do questionário</td><td>IA (baseado no 0.2)</td><td class="td-ref">Módulo 2</td></tr>
+            <tr><td class="td-empresa">Labels das faixas de score</td><td>Empresa / IA</td><td class="td-ref">Módulo 0.3 + 6.5</td></tr>
+            <tr><td class="td-empresa">Dimensões do radar</td><td>IA (baseado no 0.2)</td><td class="td-ref">Módulo 4 · Bloco 3</td></tr>
+            <tr><td class="td-empresa">Planos e serviços da oferta</td><td>Empresa</td><td class="td-ref">Módulo 0.3</td></tr>
+            <tr><td class="td-empresa">Destino dos botões CTA</td><td>Empresa</td><td class="td-ref">Módulo 0.3 + 6.6</td></tr>
+            <tr><td class="td-empresa">Textos do funil e CTAs</td><td>Empresa</td><td class="td-ref">Módulo 6.6</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div style="margin-top:24px;background:var(--green-dim);border:1px solid rgba(15,107,75,0.3);border-radius:var(--radius);padding:18px 22px;">
+        <div style="font-family:var(--font-mono);font-size:10px;letter-spacing:2px;color:#4dba90;text-transform:uppercase;margin-bottom:10px;">O que permanece igual para todos os nichos</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:13px;color:var(--text-dim);">
+          <div>→ Arquitetura dos módulos</div>
+          <div>→ Estrutura dos 12 blocos do diagnóstico</div>
+          <div>→ Schema JSON de retorno da IA</div>
+          <div>→ Lógica do painel de gestão</div>
+          <div>→ Especificações técnicas de modelo</div>
+          <div>→ Checklist de entrega completo</div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+
+  <!-- FOOTER -->
+  <div class="doc-footer">
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <div style="font-family:var(--font-serif);font-size:20px;font-weight:600;color:var(--beige);letter-spacing:.3px;">
+        Funil de Diagnóstico Estratégico com IA
+        <span style="color:var(--gold);font-style:italic;"> — Método TFA</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:20px;flex-wrap:wrap;">
+        <span class="footer-text">Template Universal · Estrutura do Projeto · v4.0</span>
+        <span style="color:var(--border2);">|</span>
+        <a href="https://thayanefidelis.com/" target="_blank"
+           style="font-family:var(--font-mono);font-size:11px;color:var(--gold);text-decoration:none;letter-spacing:1px;border-bottom:1px solid rgba(201,168,106,0.3);padding-bottom:1px;transition:all .2s;"
+           onmouseover="this.style.color='#e8c98a';this.style.borderColor='rgba(201,168,106,0.7)'"
+           onmouseout="this.style.color='var(--gold)';this.style.borderColor='rgba(201,168,106,0.3)'">
+          thayanefidelis.com
+        </a>
+        <span style="color:var(--border2);">|</span>
+        <span style="font-family:var(--font-mono);font-size:11px;color:var(--text-muted);letter-spacing:1px;">
+          TFA Soluções com IA · Vibe Coding e IA com visão humanizada
+        </span>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px;">
+      <div class="footer-version">v4.0</div>
+      <a href="https://thayanefidelis.com/" target="_blank"
+         style="font-family:var(--font-mono);font-size:10px;color:var(--text-muted);text-decoration:none;letter-spacing:1px;transition:color .2s;"
+         onmouseover="this.style.color='var(--gold)'"
+         onmouseout="this.style.color='var(--text-muted)'">
+        © 2026 TFA
+      </a>
+    </div>
+  </div>
+
+</main>
+
+<!-- SCROLL TOP -->
+<div class="scroll-top" id="scrollTop" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</div>
+
+<script>
+// Scroll top visibility
+window.addEventListener('scroll', () => {
+  const btn = document.getElementById('scrollTop');
+  if (window.scrollY > 400) btn.classList.add('visible');
+  else btn.classList.remove('visible');
+});
+
+// Active nav on scroll
+const sections = document.querySelectorAll('.section[id]');
+const navItems = document.querySelectorAll('.nav-item');
+
+window.addEventListener('scroll', () => {
+  let current = '';
+  sections.forEach(s => {
+    if (window.scrollY >= s.offsetTop - 80) current = s.id;
+  });
+  navItems.forEach(n => {
+    n.classList.remove('active');
+    if (n.getAttribute('href') === '#' + current) n.classList.add('active');
+  });
+});
+
+// Copy code
+function copyCode(btn) {
+  const pre = btn.closest('.code-block').querySelector('pre');
+  const text = pre.innerText;
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = 'Copiado!';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'Copiar'; btn.classList.remove('copied'); }, 2000);
+  });
+}
+</script>
+</body>
+</html>
